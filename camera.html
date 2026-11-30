@@ -279,6 +279,9 @@
 
                 const formData = new FormData();
 
+                const token = new URLSearchParams(window.location.search).get("token");
+                formData.append("token", token);
+
                 formData.append("photo", blob, "photo.jpg");
 
                 statusText.innerText = "در حال اعمال تغییرات روی عکس...";
