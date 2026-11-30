@@ -75,8 +75,7 @@
     }
 
     async function takePhoto() {
-        if (!cameraStream  !video.srcObject 
-            video.videoWidth === 0) {
+       if (!cameraStream || !video.srcObject || video.videoWidth === 0) {
             alert("ابتدا دوربین را فعال کنید.");
             return;
         }
