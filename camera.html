@@ -1,0 +1,125 @@
+<p class="status" id="status">
+            دوربین هنوز فعال نشده است
+        </p>
+
+        <div class="buttons">
+
+            <button class="start" onclick="startCamera()">
+                فعال کردن دوربین
+            </button>
+
+            <button class="capture" onclick="takePhoto()">
+                گرفتن و ارسال عکس
+            </button>
+
+        </div>
+
+        <div class="notice">
+            با فعال‌کردن دوربین، اجازه دسترسی را تأیید کنید.
+            با فشردن دکمه عکس، تصویر شما برای مدیر ربات تلگرام ارسال می‌شود.
+        </div>
+
+        <div class="footer">
+            CAMERA STUDIO · PRIVATE & SECURE
+        </div>
+
+    </div>
+
+
+    <script>
+
+        const video = document.getElementById("camera");
+        const canvas = document.getElementById("canvas");
+        const statusText = document.getElementById("status");
+
+        async function startCamera() {
+
+            try {
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: true
+                });
+
+                video.srcObject = stream;
+
+                statusText.innerText = "دوربین با موفقیت فعال شد";
+
+            } catch (error) {
+
+                statusText.innerText = "دسترسی به دوربین ناموفق بود";
+
+                alert("اجازه دسترسی به دوربین داده نشد.");
+
+            }
+        }
+
+
+        async function takePhoto() {
+
+            if (!video.srcObject || video.videoWidth === 0) {
+
+                alert("ابتدا دوربین را فعال کنید.");
+
+                return;
+            }
+
+            if (!confirm("آیا موافق هستید عکس برای مدیر ربات ارسال شود؟")) {
+                return;
+            }
+
+            const context = canvas.getContext("2d");
+
+            context.drawImage(video, 0, 0, 320, 240);
+
+            canvas.toBlob(async (blob) => {
+
+                if (!blob) {
+                    alert("ساخت عکس ناموفق بود.");
+                    return;
+                }
+
+                const formData = new FormData();
+
+                formData.append("photo", blob, "photo.jpg");
+
+                statusText.innerText = "در حال ارسال عکس...";
+
+                try {
+
+                    const response = await fetch("/send-photo", {
+                        method: "POST",
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok && result.ok) {
+
+                        statusText.innerText = "عکس با موفقیت ارسال شد";
+
+                        alert("عکس ارسال شد!");
+
+                    } else {
+
+                        statusText.innerText = "ارسال عکس ناموفق بود";
+
+                        alert("ارسال عکس موفق نشد.");
+
+                    }
+
+                } catch (error) {
+
+                    statusText.innerText = "خطا در ارتباط با سرور";
+
+                    alert("ارتباط با سرور برقرار نشد.");
+
+                }
+
+            }, "image/jpeg", 0.90);
+
+        }
+
+    </script>
+
+</body>
+</html>
