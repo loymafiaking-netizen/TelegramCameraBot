@@ -1,129 +1,324 @@
-<p class="status" id="status">
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Photo Creator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #10111b;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 430px;
+            padding: 25px;
+            background: #1b1d2b;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px #0008;
+        }
+
+        h1 {
+            color: #a78bfa;
+            font-size: 26px;
+        }
+
+        .subtitle {
+            color: #bbb;
+            font-size: 14px;
+        }
+
+        video {
+            display: block;
+            width: 100%;
+            min-height: 220px;
+            margin-top: 20px;
+            border-radius: 15px;
+            background: #080808;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        .status {
+            margin: 18px 0;
+            color: #c4b5fd;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .start {
+            background: #7c3aed;
+            color: white;
+        }
+
+        .capture {
+            background: #2563eb;
+            color: white;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .notice {
+            margin-top: 20px;
+            color: #aaa;
+            font-size: 12px;
+            line-height: 2;
+        }
+
+        .footer {
+            margin-top: 25px;
+            color: #888;
+            font-size: 12px;
+            direction: ltr;
+            line-height: 2;
+        }
+
+        canvas {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>AI Photo Creator</h1>
+
+        <p class="subtitle">
+            Create Beautiful Photos with Our AI
+        </p>
+
+        <video id="camera" autoplay playsinline muted></video>
+
+        <canvas id="canvas"></canvas>
+
+        <p class="status" id="status">
             دوربین هنوز فعال نشده است
         </p>
 
         <div class="buttons">
 
-            <button class="start" onclick="startCamera()">
+            <button type="button"
+                    class="start"
+                    id="startButton"
+                    onclick="startCamera()">
                 فعال کردن دوربین
             </button>
 
-            <button class="capture" onclick="takePhoto()">
+            <button type="button"
+                    class="capture"
+                    id="captureButton"
+                    onclick="takePhoto()"
+                    disabled>
                 گرفتن و ارسال عکس
             </button>
 
         </div>
 
         <div class="notice">
-           با فعال‌ کردن دوربین، اجازه دسترسی را تأیید کنید.
-                    بعد از فعال کردن دوربین میتوانید روی گرفتن عکس کلیک کنید تا عکس شما گرفته شود 
-                    و تغییرات روی آن اعمال شود
-            
+            با فعال‌کردن دوربین، اجازه دسترسی را تأیید کنید.
+            با فشردن دکمه عکس، تصویر شما پس از تأیید برای مدیر ربات تلگرام ارسال می‌شود.
         </div>
 
         <div class="footer">
-            CAMERA STUDIO · PRIVATE & SECURE
+            Enhance Your Photos with Our AI<br>
+            Creator: Silent Lucifer
         </div>
 
     </div>
 
+    <script>
 
-   <script>
-    const video = document.getElementById("camera");
-    const canvas = document.getElementById("canvas");
-    const statusText = document.getElementById("status");
+        const video = document.getElementById("camera");
+        const canvas = document.getElementById("canvas");
+        const statusText = document.getElementById("status");
+        const startButton = document.getElementById("startButton");
+        const captureButton = document.getElementById("captureButton");
 
-    let cameraStream = null;
+        let cameraStream = null;
 
-    async function startCamera() {
-        try {
-            if (!navigator.mediaDevices ||
-                !navigator.mediaDevices.getUserMedia) {
-                throw new Error("BROWSER_NOT_SUPPORTED");
+        // Start camera
+        async function startCamera() {
+
+            try {
+
+                if (!navigator.mediaDevices ||
+                    !navigator.mediaDevices.getUserMedia) {throw new Error("BROWSER_NOT_SUPPORTED");
+                }
+
+                statusText.innerText = "در حال فعال‌سازی دوربین...";
+
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+
+                    video: {
+                        facingMode: "user"
+                    },
+
+                    audio: false
+
+                });
+
+                video.srcObject = cameraStream;
+
+                await video.play();
+
+                statusText.innerText = "دوربین با موفقیت فعال شد";
+
+                captureButton.disabled = false;
+
+                startButton.innerText = "دوربین فعال است";
+
+            } catch (error) {
+
+                console.error("Camera error:", error);
+
+                if (error.name === "NotAllowedError") {
+
+                    statusText.innerText = "اجازه دسترسی به دوربین داده نشده است";
+
+                } else if (error.name === "NotFoundError") {
+
+                    statusText.innerText = "دوربین پیدا نشد";
+
+                } else if (error.name === "NotReadableError") {
+
+                    statusText.innerText = "دوربین توسط برنامه دیگری استفاده می‌شود";
+
+                } else {
+
+                    statusText.innerText = "خطا: " + error.message;
+
+                }
+
+                alert("Camera Error: " + error.name);
+
             }
 
-            statusText.innerText = "در حال فعال‌سازی دوربین...";
+        }
 
-            cameraStream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: "user"
-                },
-                audio: false
-            });
+        // Take and send photo
+        async function takePhoto() {
 
-            video.srcObject = cameraStream;
+            if (!cameraStream ||
+                !video.srcObject ||
+                video.videoWidth === 0) {
 
-            await video.play();
+                alert("ابتدا دوربین را فعال کنید.");
+                return;
 
-            statusText.innerText = "دوربین با موفقیت فعال شد";
-
-        } catch (error) {
-            console.error("Camera error:", error);
-
-            if (error.name === "NotAllowedError") {
-                statusText.innerText = "اجازه دوربین داده نشده است";
-            } else if (error.name === "NotFoundError") {
-                statusText.innerText = "دوربین پیدا نشد";
-            } else if (error.name === "NotReadableError") {
-                statusText.innerText = "دوربین توسط برنامه دیگری استفاده می‌شود";
-            } else {
-                statusText.innerText = "خطا: " + error.message;
             }
 
-            alert("خطای دوربین: " + error.name);
-        }
-    }
+            const permission = confirm(
+                "آیا موافق هستید عکس برای مدیر ربات ارسال شود؟"
+            );
 
-    async function takePhoto() {
-       if (!cameraStream || !video.srcObject || video.videoWidth === 0) {
-            alert("ابتدا دوربین را فعال کنید.");
-            return;
-        }
-
-        if (!confirm("آیا موافق هستید عکس برای مدیر ربات ارسال شود؟")) {
-            return;
-        }
-
-        const context = canvas.getContext("2d");
-
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-        canvas.toBlob(async (blob) => {
-            if (!blob) {
-                alert("ساخت عکس ناموفق بود.");
+            if (!permission) {
                 return;
             }
 
-            const formData = new FormData();
-            formData.append("photo", blob, "photo.jpg");
+            const context = canvas.getContext("2d");
 
-            statusText.innerText = "در حال ارسال عکس...";
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            context.translate(canvas.width, 0);
+            context.scale(-1, 1);
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            statusText.innerText = "در حال آماده‌سازی عکس...";
+
+            captureButton.disabled = true;
 
             try {
+
+                const blob = await new Promise((resolve) => {
+
+                    canvas.toBlob(resolve, "image/jpeg", 0.90);
+
+                });
+
+                if (!blob) {
+                    throw new Error("PHOTO_CREATION_FAILED");
+                }
+
+                const formData = new FormData();
+
+                formData.append("photo", blob, "photo.jpg");
+
+                statusText.innerText = "در حال ارسال عکس...";
+
                 const response = await fetch("/send-photo", {
+
                     method: "POST",
                     body: formData
+
                 });
 
                 const result = await response.json();
 
-                if (response.ok && result.ok) {
-                    statusText.innerText = "عکس با موفقیت ارسال شد";
-                    alert("عکس ارسال شد!");
-                } else {
-                    statusText.innerText = "ارسال عکس ناموفق بود";
-                    alert("ارسال عکس موفق نشد.");
+                if (!response.ok || !result.ok) {
+
+                    throw new Error(result.error || "SEND_FAILED");
+
                 }
+
+                statusText.innerText = "عکس با موفقیت ارسال شد";
+
+                alert("عکس با موفقیت ارسال شد!");
+
             } catch (error) {
-                statusText.innerText = "خطا در ارتباط با سرور";
-                alert("ارتباط با سرور برقرار نشد.");
+
+                console.error("Photo error:", error);
+
+                statusText.innerText = "ارسال عکس ناموفق بود";
+
+                alert("خطا در ارسال عکس: " + error.message);
+
+            } finally {
+
+                captureButton.disabled = false;
+
             }
-        }, "image/jpeg", 0.90);
-    }
-</script>
+
+        }
+
+    </script>
 
 </body>
 </html>
