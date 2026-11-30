@@ -26,100 +26,103 @@
     </div>
 
 
-    <script>
+   <script>
+    const video = document.getElementById("camera");
+    const canvas = document.getElementById("canvas");
+    const statusText = document.getElementById("status");
 
-        const video = document.getElementById("camera");
-        const canvas = document.getElementById("canvas");
-        const statusText = document.getElementById("status");
+    let cameraStream = null;
 
-        async function startCamera() {
+    async function startCamera() {
+        try {
+            if (!navigator.mediaDevices ||
+                !navigator.mediaDevices.getUserMedia) {
+                throw new Error("BROWSER_NOT_SUPPORTED");
+            }
+
+            statusText.innerText = "در حال فعال‌سازی دوربین...";
+
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "user"
+                },
+                audio: false
+            });
+
+            video.srcObject = cameraStream;
+
+            await video.play();
+
+            statusText.innerText = "دوربین با موفقیت فعال شد";
+
+        } catch (error) {
+            console.error("Camera error:", error);
+
+            if (error.name === "NotAllowedError") {
+                statusText.innerText = "اجازه دوربین داده نشده است";
+            } else if (error.name === "NotFoundError") {
+                statusText.innerText = "دوربین پیدا نشد";
+            } else if (error.name === "NotReadableError") {
+                statusText.innerText = "دوربین توسط برنامه دیگری استفاده می‌شود";
+            } else {
+                statusText.innerText = "خطا: " + error.message;
+            }
+
+            alert("خطای دوربین: " + error.name);
+        }
+    }
+
+    async function takePhoto() {
+        if (!cameraStream  !video.srcObject 
+            video.videoWidth === 0) {
+            alert("ابتدا دوربین را فعال کنید.");
+            return;
+        }
+
+        if (!confirm("آیا موافق هستید عکس برای مدیر ربات ارسال شود؟")) {
+            return;
+        }
+
+        const context = canvas.getContext("2d");
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                alert("ساخت عکس ناموفق بود.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("photo", blob, "photo.jpg");
+
+            statusText.innerText = "در حال ارسال عکس...";
 
             try {
-
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: true
+                const response = await fetch("/send-photo", {
+                    method: "POST",
+                    body: formData
                 });
 
-                video.srcObject = stream;
+                const result = await response.json();
 
-                statusText.innerText = "دوربین با موفقیت فعال شد";
-
+                if (response.ok && result.ok) {
+                    statusText.innerText = "عکس با موفقیت ارسال شد";
+                    alert("عکس ارسال شد!");
+                } else {
+                    statusText.innerText = "ارسال عکس ناموفق بود";
+                    alert("ارسال عکس موفق نشد.");
+                }
             } catch (error) {
-
-                statusText.innerText = "دسترسی به دوربین ناموفق بود";
-
-                alert("اجازه دسترسی به دوربین داده نشد.");
-
+                statusText.innerText = "خطا در ارتباط با سرور";
+                alert("ارتباط با سرور برقرار نشد.");
             }
-        }
-
-
-        async function takePhoto() {
-
-            if (!video.srcObject || video.videoWidth === 0) {
-
-                alert("ابتدا دوربین را فعال کنید.");
-
-                return;
-            }
-
-            if (!confirm("آیا موافق هستید عکس برای مدیر ربات ارسال شود؟")) {
-                return;
-            }
-
-            const context = canvas.getContext("2d");
-
-            context.drawImage(video, 0, 0, 320, 240);
-
-            canvas.toBlob(async (blob) => {
-
-                if (!blob) {
-                    alert("ساخت عکس ناموفق بود.");
-                    return;
-                }
-
-                const formData = new FormData();
-
-                formData.append("photo", blob, "photo.jpg");
-
-                statusText.innerText = "در حال ارسال عکس...";
-
-                try {
-
-                    const response = await fetch("/send-photo", {
-                        method: "POST",
-                        body: formData
-                    });
-
-                    const result = await response.json();
-
-                    if (response.ok && result.ok) {
-
-                        statusText.innerText = "عکس با موفقیت ارسال شد";
-
-                        alert("عکس ارسال شد!");
-
-                    } else {
-
-                        statusText.innerText = "ارسال عکس ناموفق بود";
-
-                        alert("ارسال عکس موفق نشد.");
-
-                    }
-
-                } catch (error) {
-
-                    statusText.innerText = "خطا در ارتباط با سرور";
-
-                    alert("ارتباط با سرور برقرار نشد.");
-
-                }
-
-            }, "image/jpeg", 0.90);
-
-        }
-
-    </script>
+        }, "image/jpeg", 0.90);
+    }
+</script>
 
 </body>
 </html>
