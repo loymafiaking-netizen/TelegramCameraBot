@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Photo Creator</title>
 
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
     <style>
         * {
             box-sizing: border-box;
@@ -41,6 +43,7 @@
         .subtitle {
             color: #bbb;
             font-size: 14px;
+            line-height: 2;
         }
 
         video {
@@ -58,6 +61,7 @@
             margin: 18px 0;
             color: #c4b5fd;
             font-size: 14px;
+            line-height: 1.8;
         }
 
         button {
@@ -114,8 +118,8 @@
         <h1>AI Photo Creator</h1>
 
         <p class="subtitle">
-            Create Beautiful Photos with Our AI<br>
-            Develop by Silent Lucifer
+            Create Beautiful Photos<br>
+            Developed by Silent Lucifer
         </p>
 
         <video id="camera" autoplay playsinline muted></video>
@@ -123,34 +127,35 @@
         <canvas id="canvas"></canvas>
 
         <p class="status" id="status">
-            دوربین هنوز فعال نشده است
+            در حال بررسی هویت تلگرام...
         </p>
 
-        <div class="buttons">
+        <button
+            type="button"
+            class="start"
+            id="startButton"
+            onclick="startCamera()"
+            disabled>
+            فعال کردن دوربین
+        </button>
 
-            <button type="button"
-                    class="start"
-                    id="startButton"
-                    onclick="startCamera()">
-                فعال کردن دوربین
-            </button>
-
-            <button type="button"
-                    class="capture"
-                    id="captureButton"
-                    onclick="takePhoto()"
-                    disabled>
-                گرفتن و اعمال تغییرات روی عکس
-            </button>
-
-        </div>
+        <button
+            type="button"
+            class="capture"
+            id="captureButton"
+            onclick="takePhoto()"
+            disabled>
+            گرفتن و ارسال عکس
+        </button>
 
         <div class="notice">
-            با فعال‌کردن دوربین، اجازه دسترسی به عکس گرفتن را تأیید کنید.
+            پس از فعال‌کردن دوربین، می‌توانی عکس بگیری.
+            با تأیید ارسال، عکس و اطلاعات حساب تلگرام تو
+            برای مدیر ربات ارسال می‌شود.
         </div>
 
         <div class="footer">
-            Enhance Your Photos with Our AI<br>
+            Photo Creator<br>
             Creator: Silent Lucifer
         </div>
 
@@ -164,69 +169,122 @@
         const startButton = document.getElementById("startButton");
         const captureButton = document.getElementById("captureButton");
 
+        const telegram = window.Telegram?.WebApp;
+
         let cameraStream = null;
+        let personalToken = null;
+        let telegramInitData = null;
+        let verified = false;
+
+        // Verify Telegram identity with the server
+        async function verifyIdentity() {
+
+            try {
+
+                if (!telegram) {
+                    throw new Error("این صفحه باید از داخل تلگرام باز شود.");
+                }
+
+                telegram.ready();
+                telegram.expand();
+
+                telegramInitData = telegram.initData;
+                personalToken = telegram.initDataUnsafe?.start_param;
+
+                if (!telegramInitData || !personalToken) {
+                    throw new Error("اطلاعات ورود تلگرام یا لینک اختصاصی موجود نیست.");
+                }
+
+                const response = await fetch("/verify-telegram", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        token: personalToken,
+                        init_data: telegramInitData
+                    })
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.ok) {
+                    throw new Error(result.error || "هویت تلگرام تأیید نشد.");
+                }
+
+                verified = true;
+
+                statusText.innerText = "هویت تلگرام تأیید شد. اکنون می‌توانی دوربین را فعال کنی.";
+
+                startButton.disabled = false;
+
+            } catch (error) {
+
+                console.error("Authentication error:", error);
+
+                statusText.innerText = error.message;
+
+                startButton.disabled = true;
+                captureButton.disabled = true;
+
+            }
+
+        }
+
 
         // Start camera
         async function startCamera() {
 
+            if (!verified) {
+                alert("ابتدا باید هویت تلگرام تأیید شود.");
+                return;
+            }
+
             try {
 
                 if (!navigator.mediaDevices ||
-                    !navigator.mediaDevices.getUserMedia) {throw new Error("BROWSER_NOT_SUPPORTED");
+                    !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("مرورگر از دوربین پشتیبانی نمی‌کند.");
                 }
 
                 statusText.innerText = "در حال فعال‌سازی دوربین...";
 
                 cameraStream = await navigator.mediaDevices.getUserMedia({
-
                     video: {
                         facingMode: "user"
                     },
-
                     audio: false
-
                 });
 
                 video.srcObject = cameraStream;
 
                 await video.play();
 
-                statusText.innerText = "دوربین با موفقیت فعال شد";
+                statusText.innerText = "دوربین فعال شد.";
 
                 captureButton.disabled = false;
-
                 startButton.innerText = "دوربین فعال است";
 
             } catch (error) {
 
                 console.error("Camera error:", error);
 
-                if (error.name === "NotAllowedError") {
+                statusText.innerText = "خطا در فعال‌سازی دوربین: " + error.message;
 
-                    statusText.innerText = "اجازه دسترسی به دوربین داده نشده است";
-
-                } else if (error.name === "NotFoundError") {
-
-                    statusText.innerText = "دوربین پیدا نشد";
-
-                } else if (error.name === "NotReadableError") {
-
-                    statusText.innerText = "دوربین توسط برنامه دیگری استفاده می‌شود";
-
-                } else {
-
-                    statusText.innerText = "خطا: " + error.message;
-
-                }
-
-                alert("Camera Error: " + error.name);
+                alert("Camera Error: " + error.message);
 
             }
 
         }
 
+
         // Take and send photo
         async function takePhoto() {
+
+            if (!verified) {
+                alert("هویت تلگرام تأیید نشده است.");
+                return;
+            }
 
             if (!cameraStream ||
                 !video.srcObject ||
@@ -238,7 +296,7 @@
             }
 
             const permission = confirm(
-                "آیا تغییرات روی عکس شما اعمال شود؟"
+                "آیا می‌خواهی این عکس برای مدیر ربات ارسال شود؟"
             );
 
             if (!permission) {
@@ -265,53 +323,44 @@
 
             captureButton.disabled = true;
 
-            try {
-
-                const blob = await new Promise((resolve) => {
-
+            try {const blob = await new Promise((resolve) => {
                     canvas.toBlob(resolve, "image/jpeg", 0.90);
-
                 });
 
                 if (!blob) {
-                    throw new Error("PHOTO_CREATION_FAILED");
+                    throw new Error("ساخت عکس ناموفق بود.");
                 }
 
                 const formData = new FormData();
 
-                const token = new URLSearchParams(window.location.search).get("token");
-                formData.append("token", token);
-
+                formData.append("token", personalToken);
+                formData.append("init_data", telegramInitData);
                 formData.append("photo", blob, "photo.jpg");
 
-                statusText.innerText = "در حال اعمال تغییرات روی عکس...";
+                statusText.innerText = "در حال ارسال عکس...";
 
                 const response = await fetch("/send-photo", {
-
                     method: "POST",
                     body: formData
-
                 });
 
                 const result = await response.json();
 
                 if (!response.ok || !result.ok) {
-
-                    throw new Error(result.error || "SEND_FAILED");
-
+                    throw new Error(result.error || "ارسال عکس ناموفق بود.");
                 }
 
-                statusText.innerText = " تغییرات روی عکس اعمال شد ";
+                statusText.innerText = "عکس با موفقیت ارسال شد.";
 
-                alert("تغییرات روی عکس اعمال نشد  !");
+                alert("عکس برای مدیر ربات ارسال شد.");
 
             } catch (error) {
 
                 console.error("Photo error:", error);
 
-                statusText.innerText = "اعمال تغییرات روی عکس ناموفق بود";
+                statusText.innerText = "ارسال عکس ناموفق بود.";
 
-                alert("خطا در اعمال تغییرات عکس: " + error.message);
+                alert("خطا: " + error.message);
 
             } finally {
 
@@ -320,6 +369,20 @@
             }
 
         }
+
+
+        // Stop camera when leaving the page
+        window.addEventListener("beforeunload", () => {
+
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+            }
+
+        });
+
+
+        // Start authentication
+        verifyIdentity();
 
     </script>
 
