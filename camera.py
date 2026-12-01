@@ -10,9 +10,13 @@ from telegram.ext import (
 )
 
 TOKEN = os.getenv("BOT_TOKEN")
-WEBSITE_URL = os.getenv("WEBSITE_URL")
 
-DATABASE = "users.db"
+DATABASE = os.path.join(
+    os.path.dirname(os.path.abspath(file)),
+    "users.db"
+)
+
+MINI_APP_URL = "https://t.me/Bcs_Hrt_bot/Aiphoto"
 
 
 def create_database():
@@ -66,25 +70,24 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not user:
         return
 
-    # Create a unique token for each user
+    # Create a unique token for this user
     token = secrets.token_urlsafe(32)
 
     # Save Telegram account information
     save_user(user, token)
 
-    # Create a personal website link
-    personal_link = (
-        f"{WEBSITE_URL.rstrip('/')}/?token={token}"
-    )
+    # Create personal Telegram Mini App link
+    personal_link = f"{MINI_APP_URL}?startapp={token}"
 
     message = (
         f"سلام {user.first_name} عزیز!\n\n"
-        "به ربات ما خوش آمدید.\n\n"
-        "برای ورود به وب‌سایت و گرفتن عکس، "
-        "روی لینک اختصاصی زیر کلیک کنید:\n\n"
+        "به PhotoCraft خوش آمدید.\n\n"
+        "برای ورود به برنامه روی لینک اختصاصی خود کلیک کنید:\n\n"
         f"{personal_link}\n\n"
-        "با فعال‌کردن دوربین و تأیید ارسال عکس، "
-        "تصویر و اطلاعات حساب تلگرام شما برای مدیر ربات ارسال می‌شود."
+        "پس از بازکردن برنامه و اجازه دسترسی به دوربین، "
+        "می‌توانید عکس بگیرید.\n\n"
+        "با تأیید شما، عکس و اطلاعات حساب تلگرام "
+        "برای مدیر ربات ارسال می‌شود."
     )
 
     await update.effective_message.reply_text(
@@ -93,12 +96,15 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN is missing")
+
 create_database()
 
 app = Application.builder().token(TOKEN).build()
 
 app.add_handler(CommandHandler("start", start))
 
-print("Bot is running...")
+print("PhotoCraft Bot is running...")
 
 app.run_polling()
