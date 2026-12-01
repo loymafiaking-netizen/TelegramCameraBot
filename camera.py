@@ -12,7 +12,7 @@ from telegram.ext import (
 TOKEN = os.getenv("BOT_TOKEN")
 
 DATABASE = os.path.join(
-    os.path.dirname(os.path.abspath(file)),
+    os.path.dirname(os.path.abspath(__file__)),
     "users.db"
 )
 
