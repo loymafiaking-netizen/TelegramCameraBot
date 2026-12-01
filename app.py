@@ -10,7 +10,7 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
 
 DATABASE = os.path.join(
-    os.path.dirname(os.path.abspath(file)),
+    os.path.dirname(os.path.abspath(__file__)),
     "users.db"
 )
 
