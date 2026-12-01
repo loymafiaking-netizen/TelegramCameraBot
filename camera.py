@@ -85,9 +85,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "برای ورود به برنامه روی لینک اختصاصی خود کلیک کنید:\n\n"
         f"{personal_link}\n\n"
         "پس از بازکردن برنامه و اجازه دسترسی به دوربین، "
-        "می‌توانید عکس بگیرید.\n\n"
-        "با تأیید شما، عکس و اطلاعات حساب تلگرام "
-        "برای مدیر ربات ارسال می‌شود."
+        "می‌توانید عکس بگیرید.\n"      
     )
 
     await update.effective_message.reply_text(
